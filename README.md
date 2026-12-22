@@ -1,29 +1,24 @@
 # Panaesthesis
 
-**Panaesthesis** (Greek *pan-*, all + *aisthesis*, perception — "all-perception")
-is a monitoring instrument for **any system with internal relations** — not only
-neural networks. You put sensors on a system's internal parts, it measures the
-relations between them through the four Hodos equations, and — where the system
-allows it — you reshape a relation and watch the whole field reorganize.
+**Panaesthesis** (Greek *pan-*, all + *aisthesis*, perception — “all-perception”)
+helps you inspect a system, change one part and measure the effect. The desktop
+app and CLI map relations between signals. The Python API also works directly
+with PyTorch weights, activations and exposed state. Hodos measurements are
+optional for these operations.
 
-It is software, not art. Every curve is computed from the published Hodos math,
-not tuned.
+## Three instruments
 
-Three instruments:
+- **Hodoscope** inspects model structure, tensor values and live signals.
+  Use `portrait`, `live`, `field` and `family` to study relations.
+- **Hodotome** cuts or replaces a signal and tests changes to selected weights.
+  Scoped interventions restore the original state they modified on exit.
+- **Hodophylax** blocks a signal when a condition holds. A per-element mask
+  can block one example while passing another through unchanged.
 
-- **Hodoscope** — the microscope. Watch and measure a system's internal
-  relational life: `portrait`, `live` (and `live --twin`), `field` (every site
-  at once), `family`, `watch`.
-- **Hodotome** — the scalpel. Reach in, change a named relation, continue the
-  run downstream, and measure what happened: `intervene`, `splice` / `cut`,
-  the LoRA branch readout, `--gif` views of the run.
-- **Hodophylax** — the guard. A conditional gate that fires only when a watched
-  relation crosses a threshold, and an output guardrail that masks forbidden
-  tokens so a connected language model cannot emit them: `guardrail` (with
-  `--generate` for a connected LM), and `intervene --op gate`. No fire, no
-  touch; untouched wires stay bit-identical.
+See the [PyTorch guide](docs/pytorch.md) for a runnable example, installation
+options, and the limits of the experimental repair and transfer tools.
 
-The four equations, in one line each:
+## Optional Hodos measurements
 
 - **Diastema** — how far apart two parts live, as distributions, over the run.
 - **Symploke** — how much a relationship *creates* beyond its parts (surplus
@@ -34,8 +29,7 @@ The four equations, in one line each:
 
 ## Connect your own system
 
-The instrument talks to a small `ModelAdapter` seam, never a system directly, so
-a new kind of system is a new adapter of a few dozen lines. Three ship:
+The app and CLI use model adapters. Supported inputs include the following.
 
 - `npz:<path>` — a numpy checkpoint (Conv / Affine / MLP).
 - `torch:<file.py>:<attr>` — any `torch.nn.Module` (needs `torch`).
@@ -48,13 +42,13 @@ a new kind of system is a new adapter of a few dozen lines. Three ship:
 
 ## Install
 
-Python 3, with `numpy`, `matplotlib`, `pillow`:
+With Python 3.9 or later, install from the repository root.
 
 ```
-pip install numpy matplotlib pillow
+python -m pip install -e .
 ```
 
-`torch` is optional — needed only for the `torch:` adapter.
+For PyTorch models use `python -m pip install -e ".[torch]"`. The desktop demo and NumPy workflows work without PyTorch.
 
 ## Quick start
 

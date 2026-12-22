@@ -350,6 +350,13 @@ class TorchModuleAdapter(ModelAdapter):
 
     kind = "torch"
 
+    def instruments(self):
+        """Expose Panaesthesis on this model. Use bare modules for selective capture without legacy output hooks."""
+        from .access import Hodophylax, Hodoscope, Hodotome
+
+        scope = Hodoscope(self)
+        return scope, Hodotome(scope), Hodophylax(scope)
+
     def __init__(self, module, name="torch-model", all_sites=False):
         torch = _load_torch()
         self._torch = torch
@@ -364,12 +371,13 @@ class TorchModuleAdapter(ModelAdapter):
         self._captured = {}
         self._hook_order = []
         self._module_names = []   # named submodule taps (excludes __root__)
+        self._output_handles = []
         for qual, sub in self.module.named_modules():
             if sub is self.module or id(sub) in self._seen:
                 continue
             self._seen.add(id(sub))
             tap = qual if qual else type(sub).__name__
-            sub.register_forward_hook(self._make_hook(tap))
+            self._output_handles.append(sub.register_forward_hook(self._make_hook(tap)))
             self._order.append(tap)
             self._module_names.append(tap)
         # root output tap
@@ -543,17 +551,20 @@ class TorchModuleAdapter(ModelAdapter):
                 handles.append(tgt.register_forward_hook(_gate_hook))
             with torch.no_grad():
                 out = self.module(xt)
+            def _numpy(t):
+                v = t.detach().cpu()
+                return (v.float() if v.dtype == torch.bfloat16 else v).numpy()
             taps = {}
             for tap in self._order:
                 if tap in self._captured:
-                    taps[tap] = self._captured[tap].cpu().numpy()
+                    taps[tap] = _numpy(self._captured[tap])
             t = out[0] if isinstance(out, (tuple, list)) and out else out
-            taps["output"] = t.detach().cpu().numpy() \
+            taps["output"] = _numpy(t) \
                 if isinstance(t, torch.Tensor) else np.asarray(t)
             if self._all_sites:
                 from hodos_monitor import sites
-                block_pre = {k: v.cpu().numpy() for k, v in self._block_pre.items()}
-                oproj_pre = {k: v.cpu().numpy() for k, v in self._oproj_pre.items()}
+                block_pre = {k: _numpy(v) for k, v in self._block_pre.items()}
+                oproj_pre = {k: _numpy(v) for k, v in self._oproj_pre.items()}
                 taps = sites.enrich(taps, block_pre, oproj_pre,
                                     self._module_names, self._attn_cfg)
             return taps
@@ -585,6 +596,8 @@ class TorchModuleAdapter(ModelAdapter):
 
     def close(self):
         self._root_hook.remove()
+        for h in self._output_handles:
+            h.remove()
         for h in self._pre_handles:
             h.remove()
 

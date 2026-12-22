@@ -1,14 +1,30 @@
-"""Hodos monitor: the four equations as a model-monitoring program.
+"""Panaesthesis. Raw model interfaces import independently of measurement plugins."""
 
-Not art — software. Watches tiny-brain checkpoints, portraits each one's
-internal relational life (Diastema / Symploke / Systasis / Chronos), keeps a
-running history, and flags changes. See README.md.
-"""
-from hodos_monitor import (cli, compare, equations, family, field, intervene,
-                           live, models, monitor, portrait, runspec, sites,
-                           stimuli, weave)
+from importlib import import_module
+
+
+def __getattr__(name):
+    if name in __all__:
+        obj = import_module("." + name, __name__)
+        globals()[name] = obj
+        return obj
+    raise AttributeError(name)
+
 
 __version__ = "0.14.3"
-__all__ = ["cli", "compare", "equations", "family", "field", "intervene",
-           "live", "models", "monitor", "portrait", "runspec", "sites",
-           "stimuli", "weave"]
+__all__ = [
+    "cli",
+    "compare",
+    "equations",
+    "family",
+    "field",
+    "intervene",
+    "live",
+    "models",
+    "monitor",
+    "portrait",
+    "runspec",
+    "sites",
+    "stimuli",
+    "weave",
+]
